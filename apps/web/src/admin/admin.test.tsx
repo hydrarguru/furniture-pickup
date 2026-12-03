@@ -859,12 +859,15 @@ describe("live notifications", () => {
     expect(await screen.findByText(/har raderats/)).toBeInTheDocument();
   });
 
-  it("tells staff when live updates are down", async () => {
+  it("shows the connection status and explains it in a tooltip", async () => {
     renderAdmin("/admin");
     await screen.findByRole("heading", { name: "Ärenden" });
-    expect(screen.queryByText(/Live-uppdateringar/)).not.toBeInTheDocument();
+    act(() => FakeEventSource.last?.onopen?.());
+    expect(screen.getByText("Ansluten")).toBeInTheDocument();
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/Ansluten till servern/);
     act(() => FakeEventSource.last?.onerror?.());
-    expect(screen.getByText(/Live-uppdateringar är tillfälligt nere/)).toBeInTheDocument();
+    expect(screen.getByText("Frånkopplad")).toBeInTheDocument();
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/Ingen kontakt med servern/);
   });
 });
 

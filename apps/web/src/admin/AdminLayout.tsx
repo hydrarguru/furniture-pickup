@@ -35,6 +35,30 @@ export function AdminLayout() {
   return <Shell name={me.data.name} isAdmin={me.data.role === "admin"} />;
 }
 
+const CONNECTION_COPY = {
+  connecting: { label: "Ansluter", tip: "Ansluter till servern…" },
+  open: { label: "Ansluten", tip: "Ansluten till servern. Nya ärenden visas direkt." },
+  down: {
+    label: "Frånkopplad",
+    tip: "Ingen kontakt med servern. Vi försöker igen. Listan uppdateras var 30:e sekund.",
+  },
+} as const;
+
+function ConnectionStatus({ stream }: { stream: keyof typeof CONNECTION_COPY }) {
+  const { label, tip } = CONNECTION_COPY[stream];
+  return (
+    // Focusable so keyboard users get the tooltip too.
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: tooltip trigger
+    <span className={`conn conn-${stream}`} tabIndex={0} aria-describedby="conn-tip">
+      <span className="conn-dot" aria-hidden="true" />
+      {label}
+      <span id="conn-tip" role="tooltip" className="conn-tip">
+        {tip}
+      </span>
+    </span>
+  );
+}
+
 function Shell({ name, isAdmin }: { name: string; isAdmin: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -124,6 +148,7 @@ function Shell({ name, isAdmin }: { name: string; isAdmin: boolean }) {
             )}
           </nav>
           <div className="admin-user">
+            <ConnectionStatus stream={stream} />
             <span className="muted">{name}</span>
             <ThemeToggle />
             <button type="button" className="link" onClick={logout}>
@@ -133,11 +158,6 @@ function Shell({ name, isAdmin }: { name: string; isAdmin: boolean }) {
           </div>
         </div>
       </header>
-      {stream === "down" && (
-        <p className="admin-offline" role="status">
-          Live-uppdateringar är tillfälligt nere. Listan uppdateras var 30:e sekund.
-        </p>
-      )}
       <main className="admin-main">
         {/* A new page (Ärenden, Kategorier, one ärende) fades in like a new tab of the list does.
             Keyed on the path only, so switching list tabs (?status=) doesn't replay it. */}
